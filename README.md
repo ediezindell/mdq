@@ -7,13 +7,15 @@ mdq は remark で AST に parse してから heading を引くので、その�
 
 ## Install
 
-Node.js **24+** が必要（`.ts` を native 実行する）。
+Node.js **24+** が必要。
 
 ```bash
 npm i -g github:ediezindell/mdq
 # あるいは
 npm i -g ediezindell/mdq
 ```
+
+install 時に [`tsgo`](https://github.com/microsoft/typescript-go)（TypeScript の Go 製ネイティブ実装、v7.x preview）で `dist/` を生成する。`prepare` script 経由なので追加の手作業は不要。
 
 ## Usage
 
@@ -94,10 +96,11 @@ heading 自体は出力に含まれない（「中のコンテンツのみ」が
 ## Development
 
 ```bash
-npm install
-npm test            # node --test test/*.test.ts
-npm run typecheck   # tsc --noEmit
-./src/mdq.ts fixtures/basic.md install
+npm install                       # tsgo で dist/ も自動 build される（prepare script）
+npm test                          # node --test test/*.test.ts
+npm run typecheck                 # tsgo --noEmit
+npm run build                     # tsgo -p tsconfig.build.json
+./src/mdq.ts fixtures/basic.md install  # Node 24+ の native TS strip で src 直接実行も可
 ```
 
 ## License
