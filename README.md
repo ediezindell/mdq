@@ -39,10 +39,10 @@ mdq README.md install
 mdq README.md "/^install$/i"
 ```
 
-子見出し配下も含める:
+子見出し配下は既定で含まれる。マッチ見出し直下の本文だけ欲しい場合は:
 
 ```bash
-mdq README.md install --children
+mdq README.md install --no-children
 ```
 
 親見出しも前に出す:
@@ -74,9 +74,10 @@ cat README.md | mdq install
 
 ### Scope
 
-- default: マッチした heading 自身 + 直後から、次の **任意 depth** の heading の直前まで（= 子見出しの中身は出ない）
-- `--children`: 次に現れる **同 depth 以下** の heading の直前まで（= sub-section ごと）
-- `--parents`: 祖先見出し（H1 → ... → マッチ）も前に出す。`--children` と組み合わせ可
+- default: マッチした heading 自身 + 直後から、次の **同 depth 以下** の heading の直前まで（= sub-section ごと抽出）
+- `--no-children`: 次に現れる **任意 depth** の heading の直前まで（= マッチ見出し直下の本文だけ）
+- `--children` / `-c`: 既定と同じ（後方互換のため残置、no-op）
+- `--parents`: 祖先見出し（H1 → ... → マッチ）も前に出す。`--no-children` と組み合わせ可
 
 `--json` 出力では `--parents` 指定時のみ各セクションに `parents` 配列が含まれる。
 

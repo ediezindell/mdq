@@ -85,23 +85,38 @@ describe('mdq', () => {
     });
   });
 
-  describe('scope (--children)', () => {
-    it('default: stops before sub-headings', () => {
+  describe('scope (children)', () => {
+    it('default: includes sub-sections', () => {
       const r = run([join(fixtures, 'nested.md'), 'Install']);
-      assert.equal(r.status, 0);
-      assert.match(r.stdout, /Top-level install paragraph/);
-      assert.doesNotMatch(r.stdout, /brew install foo/);
-      assert.doesNotMatch(r.stdout, /apt install foo/);
-    });
-
-    it('--children: includes sub-sections', () => {
-      const r = run([join(fixtures, 'nested.md'), 'Install', '--children']);
       assert.equal(r.status, 0);
       assert.match(r.stdout, /Top-level install paragraph/);
       assert.match(r.stdout, /brew install foo/);
       assert.match(r.stdout, /apt install foo/);
       // should not include sibling Usage section
       assert.doesNotMatch(r.stdout, /^Use this\.$/m);
+    });
+
+    it('--no-children: stops before sub-headings', () => {
+      const r = run([join(fixtures, 'nested.md'), 'Install', '--no-children']);
+      assert.equal(r.status, 0);
+      assert.match(r.stdout, /Top-level install paragraph/);
+      assert.doesNotMatch(r.stdout, /brew install foo/);
+      assert.doesNotMatch(r.stdout, /apt install foo/);
+    });
+
+    it('--children is a no-op (back-compat with default)', () => {
+      const a = run([join(fixtures, 'nested.md'), 'Install']);
+      const b = run([join(fixtures, 'nested.md'), 'Install', '--children']);
+      assert.equal(a.status, 0);
+      assert.equal(b.status, 0);
+      assert.equal(a.stdout, b.stdout);
+    });
+
+    it('-c short flag is a no-op (back-compat with default)', () => {
+      const a = run([join(fixtures, 'nested.md'), 'Install']);
+      const b = run([join(fixtures, 'nested.md'), 'Install', '-c']);
+      assert.equal(b.status, 0);
+      assert.equal(a.stdout, b.stdout);
     });
   });
 
