@@ -76,7 +76,6 @@ cat README.md | mdq install
 
 - default: マッチした heading 自身 + 直後から、次の **同 depth 以下** の heading の直前まで（= sub-section ごと抽出）
 - `--no-children`: 次に現れる **任意 depth** の heading の直前まで（= マッチ見出し直下の本文だけ）
-- `--children` / `-c`: 既定と同じ（後方互換のため残置、no-op）
 - `--parents`: 祖先見出し（H1 → ... → マッチ）も前に出す。`--no-children` と組み合わせ可
 
 `--json` 出力では `--parents` 指定時のみ各セクションに `parents` 配列が含まれる。
@@ -84,7 +83,7 @@ cat README.md | mdq install
 ### Multiple matches
 
 複数マッチした場合、Markdown 出力は **AST 上の出現順にマージ + dedup** された 1 つの文書になる。
-共通の祖先（`--parents` 時）や重複する範囲（`--children` で内側のマッチを覆う場合等）は 1 回だけ出力される。
+共通の祖先（`--parents` 時）や重複する範囲（外側のマッチが内側のマッチを覆う場合等）は 1 回だけ出力される。
 
 `--json` は per-section の構造を維持する（dedup なし）。
 

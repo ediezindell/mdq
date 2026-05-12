@@ -39,9 +39,8 @@ Pattern:
 
 Options:
       --no-children  exclude sub-sections (stop at next heading of any depth)
-  -c, --children     include sub-sections (default; kept for back-compat)
   -p, --parents      also output ancestor headings (H1 → ... → matched)
-  -j, --json       emit AST-annotated JSON
+  -j, --json         emit AST-annotated JSON
   -h, --help
   -V, --version
 
@@ -57,7 +56,6 @@ function parseCliArgs(argv: string[]): CliOptions {
     parsed = parseArgs({
       args: argv,
       options: {
-        children: { type: 'boolean', short: 'c' },
         'no-children': { type: 'boolean' },
         parents: { type: 'boolean', short: 'p' },
         json: { type: 'boolean', short: 'j' },

@@ -103,21 +103,6 @@ describe('mdq', () => {
       assert.doesNotMatch(r.stdout, /brew install foo/);
       assert.doesNotMatch(r.stdout, /apt install foo/);
     });
-
-    it('--children is a no-op (back-compat with default)', () => {
-      const a = run([join(fixtures, 'nested.md'), 'Install']);
-      const b = run([join(fixtures, 'nested.md'), 'Install', '--children']);
-      assert.equal(a.status, 0);
-      assert.equal(b.status, 0);
-      assert.equal(a.stdout, b.stdout);
-    });
-
-    it('-c short flag is a no-op (back-compat with default)', () => {
-      const a = run([join(fixtures, 'nested.md'), 'Install']);
-      const b = run([join(fixtures, 'nested.md'), 'Install', '-c']);
-      assert.equal(b.status, 0);
-      assert.equal(a.stdout, b.stdout);
-    });
   });
 
   describe('matched heading output', () => {
@@ -164,8 +149,8 @@ describe('mdq', () => {
       assert.match(r.stdout, /^Intro\.$/m);
     });
 
-    it('--parents combines with --children', () => {
-      const r = run([join(fixtures, 'nested.md'), '/^Install$/', '--parents', '--children']);
+    it('--parents includes sub-sections (default children behavior)', () => {
+      const r = run([join(fixtures, 'nested.md'), '/^Install$/', '--parents']);
       assert.equal(r.status, 0);
       assert.match(r.stdout, /^# Project$/m);
       assert.match(r.stdout, /^## Install$/m);
@@ -186,13 +171,13 @@ describe('mdq', () => {
       assert.match(r.stdout, /^### Linux$/m);
     });
 
-    it('overlapping ranges (--children covering inner matches) dedup', () => {
-      // Match both Install (with --children) and macOS — macOS heading would be
-      // covered twice but should appear only once.
+    it('overlapping ranges (outer match covering inner) dedup', () => {
+      // Match both Install and macOS — macOS heading would be covered twice
+      // (once by Install's sub-section range, once by its own match) but should
+      // appear only once.
       const r = run([
         join(fixtures, 'nested.md'),
         '/^(Install|macOS)$/',
-        '--children',
       ]);
       assert.equal(r.status, 0);
       const macMatches = r.stdout.match(/^### macOS$/gm) ?? [];
