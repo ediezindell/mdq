@@ -159,6 +159,42 @@ describe('mdq', () => {
     });
   });
 
+  describe('merge & dedup (markdown)', () => {
+    it('shared ancestors with --parents appear only once', () => {
+      const r = run([join(fixtures, 'nested.md'), '/^(macOS|Linux)$/', '--parents']);
+      assert.equal(r.status, 0);
+      const projectMatches = r.stdout.match(/^# Project$/gm) ?? [];
+      const installMatches = r.stdout.match(/^## Install$/gm) ?? [];
+      assert.equal(projectMatches.length, 1, '# Project should appear once');
+      assert.equal(installMatches.length, 1, '## Install should appear once');
+      assert.match(r.stdout, /^### macOS$/m);
+      assert.match(r.stdout, /^### Linux$/m);
+    });
+
+    it('overlapping ranges (--children covering inner matches) dedup', () => {
+      // Match both Install (with --children) and macOS — macOS heading would be
+      // covered twice but should appear only once.
+      const r = run([
+        join(fixtures, 'nested.md'),
+        '/^(Install|macOS)$/',
+        '--children',
+      ]);
+      assert.equal(r.status, 0);
+      const macMatches = r.stdout.match(/^### macOS$/gm) ?? [];
+      assert.equal(macMatches.length, 1, '### macOS should appear once');
+      assert.match(r.stdout, /brew install foo/);
+      assert.match(r.stdout, /apt install foo/);
+    });
+
+    it('preserves source order across merged matches', () => {
+      const r = run([join(fixtures, 'nested.md'), '/^(Linux|macOS)$/', '--parents']);
+      assert.equal(r.status, 0);
+      const idxMacOS = r.stdout.search(/^### macOS$/m);
+      const idxLinux = r.stdout.search(/^### Linux$/m);
+      assert.ok(idxMacOS >= 0 && idxLinux > idxMacOS, 'macOS appears before Linux');
+    });
+  });
+
   describe('stdin', () => {
     it('reads from stdin with single positional', () => {
       const md = '# Foo\n\nbar\n\n## Install\n\nyay\n';

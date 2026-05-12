@@ -19,8 +19,12 @@ interface CliOptions {
 
 interface Section {
   heading: Heading;
+  headingIndex: number;
   ancestors: Heading[];
+  ancestorIndices: number[];
   content: RootContent[];
+  contentStart: number;
+  contentEnd: number;
 }
 
 function printUsage(toStderr = false): void {
@@ -155,13 +159,13 @@ function extractSections(
 ): Section[] {
   const children = tree.children;
   const result: Section[] = [];
-  const stack: Heading[] = [];
+  const stack: { heading: Heading; index: number }[] = [];
 
   for (let i = 0; i < children.length; i++) {
     const node = children[i];
     if (node.type !== 'heading') continue;
 
-    while (stack.length > 0 && stack[stack.length - 1].depth >= node.depth) {
+    while (stack.length > 0 && stack[stack.length - 1].heading.depth >= node.depth) {
       stack.pop();
     }
 
@@ -184,28 +188,33 @@ function extractSections(
 
       result.push({
         heading: node,
-        ancestors: [...stack],
+        headingIndex: i,
+        ancestors: stack.map((s) => s.heading),
+        ancestorIndices: stack.map((s) => s.index),
         content: children.slice(i + 1, end),
+        contentStart: i + 1,
+        contentEnd: end,
       });
     }
 
-    stack.push(node);
+    stack.push({ heading: node, index: i });
   }
 
   return result;
 }
 
-function renderMarkdown(sections: Section[], includeParents: boolean): string {
-  const processor = unified().use(remarkStringify).use(remarkGfm);
-  const parts: string[] = [];
+function renderMarkdown(tree: Root, sections: Section[], includeParents: boolean): string {
+  const indices = new Set<number>();
   for (const s of sections) {
-    const nodes: RootContent[] = [];
-    if (includeParents) nodes.push(...s.ancestors);
-    nodes.push(s.heading, ...s.content);
-    const root: Root = { type: 'root', children: nodes };
-    parts.push(processor.stringify(root).replace(/\s+$/, ''));
+    if (includeParents) for (const i of s.ancestorIndices) indices.add(i);
+    indices.add(s.headingIndex);
+    for (let i = s.contentStart; i < s.contentEnd; i++) indices.add(i);
   }
-  return parts.filter((p) => p.length > 0).join('\n\n') + '\n';
+  const sorted = [...indices].sort((a, b) => a - b);
+  const nodes = sorted.map((i) => tree.children[i]);
+  const merged: Root = { type: 'root', children: nodes };
+  const processor = unified().use(remarkStringify).use(remarkGfm);
+  return processor.stringify(merged).replace(/\s+$/, '') + '\n';
 }
 
 function renderJson(sections: Section[], includeParents: boolean): string {
@@ -249,7 +258,7 @@ function main(): void {
 
   const output = opts.json
     ? renderJson(sections, opts.parents)
-    : renderMarkdown(sections, opts.parents);
+    : renderMarkdown(tree, sections, opts.parents);
   process.stdout.write(output);
 }
 

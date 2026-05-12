@@ -82,7 +82,10 @@ cat README.md | mdq install
 
 ### Multiple matches
 
-複数マッチした場合は順に全部出力（空行 1 行区切り）。区切り heading は挿入しない。
+複数マッチした場合、Markdown 出力は **AST 上の出現順にマージ + dedup** された 1 つの文書になる。
+共通の祖先（`--parents` 時）や重複する範囲（`--children` で内側のマッチを覆う場合等）は 1 回だけ出力される。
+
+`--json` は per-section の構造を維持する（dedup なし）。
 
 ### Exit codes
 
