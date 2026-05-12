@@ -45,6 +45,12 @@ mdq README.md "/^install$/i"
 mdq README.md install --children
 ```
 
+親見出しも前に出す:
+
+```bash
+mdq README.md install --parents
+```
+
 AST メタ付き JSON:
 
 ```bash
@@ -68,14 +74,18 @@ cat README.md | mdq install
 
 ### Scope
 
-- default: マッチした heading の直後から、次の **任意 depth** の heading の直前まで（= 子見出しの中身は出ない）
+- default: マッチした heading 自身 + 直後から、次の **任意 depth** の heading の直前まで（= 子見出しの中身は出ない）
 - `--children`: 次に現れる **同 depth 以下** の heading の直前まで（= sub-section ごと）
+- `--parents`: 祖先見出し（H1 → ... → マッチ）も前に出す。`--children` と組み合わせ可
 
-heading 自体は出力に含まれない（「中のコンテンツのみ」が仕様）。
+`--json` 出力では `--parents` 指定時のみ各セクションに `parents` 配列が含まれる。
 
 ### Multiple matches
 
-複数マッチした場合は順に全部出力（空行 1 行区切り）。区切り heading は挿入しない。
+複数マッチした場合、Markdown 出力は **AST 上の出現順にマージ + dedup** された 1 つの文書になる。
+共通の祖先（`--parents` 時）や重複する範囲（`--children` で内側のマッチを覆う場合等）は 1 回だけ出力される。
+
+`--json` は per-section の構造を維持する（dedup なし）。
 
 ### Exit codes
 
