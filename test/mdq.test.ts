@@ -105,11 +105,66 @@ describe('mdq', () => {
     });
   });
 
+  describe('matched heading output', () => {
+    it('includes the matched heading itself by default', () => {
+      const r = run([join(fixtures, 'nested.md'), '/^Install$/']);
+      assert.equal(r.status, 0);
+      assert.match(r.stdout, /^## Install$/m);
+    });
+
+    it('does not include ancestor headings by default', () => {
+      const r = run([join(fixtures, 'nested.md'), '/^macOS$/']);
+      assert.equal(r.status, 0);
+      assert.match(r.stdout, /^### macOS$/m);
+      assert.doesNotMatch(r.stdout, /^# Project$/m);
+      assert.doesNotMatch(r.stdout, /^## Install$/m);
+    });
+  });
+
+  describe('scope (--parents)', () => {
+    it('--parents: prepends all ancestor headings', () => {
+      const r = run([join(fixtures, 'nested.md'), '/^macOS$/', '--parents']);
+      assert.equal(r.status, 0);
+      // ancestors and matched heading all present, in order
+      const idxProject = r.stdout.search(/^# Project$/m);
+      const idxInstall = r.stdout.search(/^## Install$/m);
+      const idxMacOS = r.stdout.search(/^### macOS$/m);
+      const idxBody = r.stdout.search(/brew install foo/);
+      assert.ok(idxProject >= 0 && idxInstall > idxProject);
+      assert.ok(idxMacOS > idxInstall);
+      assert.ok(idxBody > idxMacOS);
+    });
+
+    it('-p short flag works', () => {
+      const r = run([join(fixtures, 'nested.md'), '/^macOS$/', '-p']);
+      assert.equal(r.status, 0);
+      assert.match(r.stdout, /^# Project$/m);
+      assert.match(r.stdout, /^## Install$/m);
+    });
+
+    it('--parents with top-level heading has no ancestors', () => {
+      const r = run([join(fixtures, 'nested.md'), '/^Project$/', '--parents']);
+      assert.equal(r.status, 0);
+      assert.match(r.stdout, /^# Project$/m);
+      assert.match(r.stdout, /^Intro\.$/m);
+    });
+
+    it('--parents combines with --children', () => {
+      const r = run([join(fixtures, 'nested.md'), '/^Install$/', '--parents', '--children']);
+      assert.equal(r.status, 0);
+      assert.match(r.stdout, /^# Project$/m);
+      assert.match(r.stdout, /^## Install$/m);
+      assert.match(r.stdout, /brew install foo/);
+      assert.match(r.stdout, /apt install foo/);
+    });
+  });
+
   describe('stdin', () => {
     it('reads from stdin with single positional', () => {
       const md = '# Foo\n\nbar\n\n## Install\n\nyay\n';
       const r = run(['install'], md);
       assert.equal(r.status, 0);
+      assert.match(r.stdout, /^## Install$/m);
       assert.match(r.stdout, /^yay$/m);
     });
 
@@ -133,6 +188,21 @@ describe('mdq', () => {
       assert.ok(parsed[0].heading.position);
       assert.ok(Array.isArray(parsed[0].content));
       assert.equal(parsed[0].content[0].type, 'paragraph');
+      assert.equal(parsed[0].parents, undefined);
+    });
+
+    it('--json with --parents includes parents array', () => {
+      const r = run([join(fixtures, 'nested.md'), '/^macOS$/', '--json', '--parents']);
+      assert.equal(r.status, 0);
+      const parsed = JSON.parse(r.stdout);
+      assert.equal(parsed.length, 1);
+      assert.equal(parsed[0].heading.text, 'macOS');
+      assert.ok(Array.isArray(parsed[0].parents));
+      assert.equal(parsed[0].parents.length, 2);
+      assert.equal(parsed[0].parents[0].text, 'Project');
+      assert.equal(parsed[0].parents[0].depth, 1);
+      assert.equal(parsed[0].parents[1].text, 'Install');
+      assert.equal(parsed[0].parents[1].depth, 2);
     });
   });
 

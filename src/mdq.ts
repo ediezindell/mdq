@@ -13,11 +13,13 @@ interface CliOptions {
   file?: string;
   pattern: string;
   children: boolean;
+  parents: boolean;
   json: boolean;
 }
 
 interface Section {
   heading: Heading;
+  ancestors: Heading[];
   content: RootContent[];
 }
 
@@ -33,6 +35,7 @@ Pattern:
 
 Options:
   -c, --children   include sub-sections (until next sibling or higher)
+  -p, --parents    also output ancestor headings (H1 → ... → matched)
   -j, --json       emit AST-annotated JSON
   -h, --help
   -V, --version
@@ -50,6 +53,7 @@ function parseCliArgs(argv: string[]): CliOptions {
       args: argv,
       options: {
         children: { type: 'boolean', short: 'c' },
+        parents: { type: 'boolean', short: 'p' },
         json: { type: 'boolean', short: 'j' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'V' },
@@ -102,6 +106,7 @@ function parseCliArgs(argv: string[]): CliOptions {
     file,
     pattern,
     children: Boolean(values.children),
+    parents: Boolean(values.parents),
     json: Boolean(values.json),
   };
 }
@@ -150,51 +155,73 @@ function extractSections(
 ): Section[] {
   const children = tree.children;
   const result: Section[] = [];
+  const stack: Heading[] = [];
 
   for (let i = 0; i < children.length; i++) {
     const node = children[i];
     if (node.type !== 'heading') continue;
-    if (!matches(headingText(node))) continue;
 
-    const startDepth = node.depth;
-    let end = children.length;
-    for (let j = i + 1; j < children.length; j++) {
-      const n = children[j];
-      if (n.type !== 'heading') continue;
-      if (includeChildren) {
-        if (n.depth <= startDepth) {
+    while (stack.length > 0 && stack[stack.length - 1].depth >= node.depth) {
+      stack.pop();
+    }
+
+    if (matches(headingText(node))) {
+      const startDepth = node.depth;
+      let end = children.length;
+      for (let j = i + 1; j < children.length; j++) {
+        const n = children[j];
+        if (n.type !== 'heading') continue;
+        if (includeChildren) {
+          if (n.depth <= startDepth) {
+            end = j;
+            break;
+          }
+        } else {
           end = j;
           break;
         }
-      } else {
-        end = j;
-        break;
       }
+
+      result.push({
+        heading: node,
+        ancestors: [...stack],
+        content: children.slice(i + 1, end),
+      });
     }
 
-    result.push({ heading: node, content: children.slice(i + 1, end) });
+    stack.push(node);
   }
 
   return result;
 }
 
-function renderMarkdown(sections: Section[]): string {
+function renderMarkdown(sections: Section[], includeParents: boolean): string {
   const processor = unified().use(remarkStringify).use(remarkGfm);
   const parts: string[] = [];
   for (const s of sections) {
-    const root: Root = { type: 'root', children: s.content };
+    const nodes: RootContent[] = [];
+    if (includeParents) nodes.push(...s.ancestors);
+    nodes.push(s.heading, ...s.content);
+    const root: Root = { type: 'root', children: nodes };
     parts.push(processor.stringify(root).replace(/\s+$/, ''));
   }
   return parts.filter((p) => p.length > 0).join('\n\n') + '\n';
 }
 
-function renderJson(sections: Section[]): string {
+function renderJson(sections: Section[], includeParents: boolean): string {
   const out = sections.map((s) => ({
     heading: {
       text: headingText(s.heading),
       depth: s.heading.depth,
       position: s.heading.position,
     },
+    ...(includeParents && {
+      parents: s.ancestors.map((h) => ({
+        text: headingText(h),
+        depth: h.depth,
+        position: h.position,
+      })),
+    }),
     content: s.content,
   }));
   return JSON.stringify(out, null, 2) + '\n';
@@ -220,7 +247,9 @@ function main(): void {
     process.exit(1);
   }
 
-  const output = opts.json ? renderJson(sections) : renderMarkdown(sections);
+  const output = opts.json
+    ? renderJson(sections, opts.parents)
+    : renderMarkdown(sections, opts.parents);
   process.stdout.write(output);
 }
 
