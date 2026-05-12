@@ -1,0 +1,35 @@
+{
+  "name": "mdq",
+  "version": "0.1.0",
+  "description": "Extract Markdown sections by heading — AST-based, not regex.",
+  "type": "module",
+  "bin": {
+    "mdq": "./src/mdq.ts"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ediezindell/mdq.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "remark-gfm": "^4.0.0",
+    "remark-parse": "^11.0.0",
+    "remark-stringify": "^11.0.0",
+    "unified": "^11.0.0"
+  },
+  "devDependencies": {
+    "@types/mdast": "^4.0.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.6.0"
+  }
+}
